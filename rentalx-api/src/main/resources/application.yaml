@@ -46,7 +46,7 @@ logging:
     correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
   include-application-name: false
 
-test:
+rentalx:
   email-service-type: console
   support-email: devandre@gmail.com
   posts-per-page: 5
