@@ -1,3 +1,83 @@
 spring:
   application:
-    name: dentalx
+    name: spring-rentalx-api
+  docker:
+    compose:
+      lifecycle-management: start_and_stop
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/rentalx}
+    username: ${DB_USERNAME:devandre}
+    password: ${DB_PASSWORD:password}
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+  mail:
+    host: ${EMAIL_HOST:127.0.0.1}
+    port: 1025
+    protocol: smtp
+    username: devandre@rentalx.com
+    password: secret
+    properties:
+      mail:
+        transport:
+          protocol: smtp
+        smtps:
+          auth: true
+          starttls:
+            enable: true
+          timeout: 2000
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: true
+      jdbc:
+        schema-initialization:
+          enabled: true
+
+server:
+  port: 8080
+
+logging:
+  level:
+    root: INFO
+    com.sivalabs: DEBUG
+  pattern:
+    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
+  include-application-name: false
+
+test:
+  email-service-type: console
+  support-email: devandre@gmail.com
+  posts-per-page: 5
+  newsletter-job-cron: "0 0 9 * * 6"
+  cors:
+    path-pattern: /api/**
+    allowed-origins: "*"
+    allowed-methods: "*"
+    allowed-headers: "*"
+  openapi:
+    title: Rentalx API
+    description: Rentalx API Swagger Documentation
+    version: v1.0.0
+    contact:
+      name: Andre Gallegos
+      email: andregallegosq95@gmail.com
+  jwt:
+    issuer: DevAndre
+    expires-in-seconds: 604800
+    private-key: classpath:certs/private.pem
+    public-key: classpath:certs/public.pem
+
+springdoc:
+  paths-to-match: /api/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      probes:
+        enabled: true
