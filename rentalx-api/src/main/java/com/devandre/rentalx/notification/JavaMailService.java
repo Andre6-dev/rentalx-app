@@ -1,4 +1,4 @@
-package com.devandre.rentalx.location;
+package com.devandre.rentalx.notification;
 
 import com.devandre.rentalx.ApplicationProperties;
 import jakarta.mail.MessagingException;

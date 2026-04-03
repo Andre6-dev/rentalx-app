@@ -24,6 +24,7 @@ public record ApplicationProperties(
   public record JwtProperties(
       @NotEmpty String issuer,
       @NotNull Long expiresInSeconds,
+      @DefaultValue("2592000") @NotNull Long refreshExpiresInSeconds,
       @NotNull RSAPublicKey publicKey,
       @NotNull RSAPrivateKey privateKey) {}
 

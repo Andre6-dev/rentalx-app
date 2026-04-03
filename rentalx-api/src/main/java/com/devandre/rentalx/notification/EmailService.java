@@ -1,4 +1,4 @@
-package com.devandre.rentalx.location;
+package com.devandre.rentalx.notification;
 
 import java.util.List;
 

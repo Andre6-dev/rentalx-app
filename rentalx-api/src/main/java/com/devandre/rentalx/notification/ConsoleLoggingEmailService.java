@@ -1,4 +1,4 @@
-package com.devandre.rentalx.location;
+package com.devandre.rentalx.notification;
 
 import com.devandre.rentalx.ApplicationProperties;
 import org.slf4j.Logger;

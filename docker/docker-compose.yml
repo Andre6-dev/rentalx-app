@@ -34,5 +34,13 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  rentalx-redis:
+    image: redis:8-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - rentalx_redis:/data
+
 volumes:
   rentalx_db:
+  rentalx_redis:

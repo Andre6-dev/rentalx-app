@@ -1,7 +1,7 @@
 package com.devandre.rentalx.config;
 
+import com.devandre.rentalx.shared.BadRequestException;
 import com.devandre.rentalx.shared.ResourceNotFoundException;
-import org.apache.coyote.BadRequestException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;

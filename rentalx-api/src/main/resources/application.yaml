@@ -1,13 +1,14 @@
 spring:
   application:
     name: spring-rentalx-api
-  docker:
-    compose:
-      lifecycle-management: start_and_stop
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/rentalx}
     username: ${DB_USERNAME:devandre}
     password: ${DB_PASSWORD:password}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
   jpa:
     open-in-view: false
     show-sql: false
@@ -34,6 +35,8 @@ spring:
       jdbc:
         schema-initialization:
           enabled: true
+  flyway:
+    baseline-on-migrate: true
 
 server:
   port: 8080
@@ -66,11 +69,16 @@ rentalx:
   jwt:
     issuer: DevAndre
     expires-in-seconds: 604800
+    refresh-expires-in-seconds: 2592000
     private-key: classpath:certs/private.pem
     public-key: classpath:certs/public.pem
 
 springdoc:
   paths-to-match: /api/**
+
+scalar:
+  enabled: true
+  dark-mode: true
 
 management:
   endpoints:

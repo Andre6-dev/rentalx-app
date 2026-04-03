@@ -1,12 +1,14 @@
 package com.devandre.rentalx.config;
 
 import com.devandre.rentalx.ApplicationProperties;
+import com.devandre.rentalx.auth.domain.AccessTokenBlacklistService;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
@@ -17,8 +19,14 @@ import org.springframework.security.authentication.dao.DaoAuthenticationProvider
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -28,9 +36,13 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtGra
 class JwtSecurityConfig {
   // Centralized app/security properties source (RSA keys, JWT settings, etc.).
   private final ApplicationProperties properties;
+  private final AccessTokenBlacklistService accessTokenBlacklistService;
 
-  JwtSecurityConfig(ApplicationProperties properties) {
+  JwtSecurityConfig(
+      ApplicationProperties properties,
+      AccessTokenBlacklistService accessTokenBlacklistService) {
     this.properties = properties;
+    this.accessTokenBlacklistService = accessTokenBlacklistService;
   }
 
   @Bean
@@ -56,8 +68,17 @@ class JwtSecurityConfig {
 
   @Bean
   JwtDecoder jwtDecoder() {
-    // Verifies incoming JWT signatures with the configured RSA public key.
-    return NimbusJwtDecoder.withPublicKey(properties.jwt().publicKey()).build();
+    var decoder = NimbusJwtDecoder.withPublicKey(properties.jwt().publicKey()).build();
+    decoder.setJwtValidator(tokenValidator("access"));
+    return decoder;
+  }
+
+  @Bean
+  @Qualifier("refreshTokenJwtDecoder")
+  JwtDecoder refreshTokenJwtDecoder() {
+    var decoder = NimbusJwtDecoder.withPublicKey(properties.jwt().publicKey()).build();
+    decoder.setJwtValidator(tokenValidator("refresh"));
+    return decoder;
   }
 
   @Bean
@@ -82,5 +103,22 @@ class JwtSecurityConfig {
     var jwtAuthenticationConverter = new JwtAuthenticationConverter();
     jwtAuthenticationConverter.setJwtGrantedAuthoritiesConverter(grantedAuthoritiesConverter);
     return jwtAuthenticationConverter;
+  }
+
+  private OAuth2TokenValidator<Jwt> tokenValidator(String tokenType) {
+    return new DelegatingOAuth2TokenValidator<>(
+        JwtValidators.createDefaultWithIssuer(properties.jwt().issuer()),
+        jwt -> {
+          var actualTokenType = jwt.getClaimAsString("token_type");
+          if (tokenType.equals(actualTokenType)) {
+            if ("access".equals(tokenType) && accessTokenBlacklistService.isBlacklisted(jwt.getId())) {
+              return OAuth2TokenValidatorResult.failure(
+                  new OAuth2Error("invalid_token", "Token has been blacklisted", null));
+            }
+            return OAuth2TokenValidatorResult.success();
+          }
+          return OAuth2TokenValidatorResult.failure(
+              new OAuth2Error("invalid_token", "Invalid token type", null));
+        });
   }
 }
